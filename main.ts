@@ -16,6 +16,7 @@
 // buffer are concatenated, so bytes in are bytes out.
 
 const fs = require("fs");
+const { isUtf8 } = require("buffer");
 
 const inputDir = process.env.MAKEFUN_INPUT_DIR || "/input";
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
@@ -33,6 +34,9 @@ function consider(start: number, end: number): void {
   let b = end - 1;
   while (b > a && (data[b] === 32 || data[b] === 9 || data[b] === 13)) b--;
   if (data[b] !== 125) return; // not '}'
+  // JSON text is Unicode: bytes that are not valid UTF-8 cannot be
+  // an object, even where a lossy decode would hide them in a string.
+  if (!isUtf8(data.subarray(start, end))) return;
   let value: unknown;
   try {
     value = JSON.parse(data.toString("utf8", start, end));
